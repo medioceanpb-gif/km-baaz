@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Settings · KM-BAAZ{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Administration</p><h1>Store settings</h1><p class="muted">Tax and payment settings affect new receipts; saved receipts retain their original calculation.</p></div></div>
+<section class="panel">
+  <h2>Store and GST</h2>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="store">
+    <label>Store name<input name="store_name" value="{{ store_name }}" maxlength="120" required></label>
+    <label>GSTIN (optional)<input name="gstin" value="{{ gstin }}" maxlength="20"></label>
+    <label>Item price treatment<select name="gst_mode"><option value="inclusive" {{ 'selected' if gst_mode == 'inclusive' else '' }}>Prices include GST</option><option value="exclusive" {{ 'selected' if gst_mode == 'exclusive' else '' }}>Add GST on top of price</option></select></label>
+    <label>GST supply type<select name="gst_supply_type"><option value="intra_state" {{ 'selected' if gst_supply_type == 'intra_state' else '' }}>Intra-state (CGST + SGST)</option><option value="inter_state" {{ 'selected' if gst_supply_type == 'inter_state' else '' }}>Inter-state (IGST)</option></select></label>
+    <div class="full"><button type="submit">Save settings</button></div>
+  </form>
+  <p class="small muted">Confirm tax rates, invoice requirements, and GST treatment with a qualified local accountant before relying on output for tax filing.</p>
+</section>
+<section class="panel">
+  <h2>Payment methods</h2>
+  <form method="post" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="payment_add">
+    <input name="payment_name" maxlength="40" placeholder="Add a payment method" required>
+    <button type="submit">Add</button>
+  </form>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Method</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for method in methods %}
+      <tr><td>{{ method.name }}</td><td><span class="badge {{ 'inactive' if not method.active else '' }}">{{ "Active" if method.active else "Inactive" }}</span></td><td>
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="payment_toggle">
+          <input type="hidden" name="payment_method_id" value="{{ method.id }}">
+          <button class="small-button secondary" type="submit">{{ "Deactivate" if method.active else "Activate" }}</button>
+        </form>
+      </td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

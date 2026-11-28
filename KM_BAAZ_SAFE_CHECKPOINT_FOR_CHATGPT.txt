@@ -1,0 +1,128 @@
+KM-BAAZ - SAFE PROJECT CHECKPOINT
+Copy-ready handoff for ChatGPT / coding assistant
+
+PURPOSE
+This note records a read-only checkpoint inspection before further KM-BAAZ development. Use it to review the proposed safe save procedure. Do not stage, commit, push, create a database backup, or change files unless the owner explicitly approves.
+
+INSPECTION RESULTS
+Inspection was performed on 2026-11-27. No Git operation or database change was performed for this checkpoint report.
+
+Git state:
+- Current branch: main
+- Configured remotes: origin and upstream
+- Both remotes point to https://github.com/medioceanpb-gif/km-baaz.git
+- No staged changes were present.
+- Tracked files currently are .gitignore, README.md, and app.py.
+- Modified tracked files: README.md and app.py.
+- Untracked project paths: CHATGPT_PROJECT_BRIEF.txt, KM_BAAZ_STRUCTURE_FOR_CHATGPT.txt, km_baaz/, requirements.txt, and tests/.
+- git diff --check reported no whitespace errors.
+
+Ignored paths:
+- .venv/: 1,217 ignored files.
+- instance/: two ignored files, instance/km-baaz.sqlite3 and instance/secret.key.
+- Python __pycache__ directories: 11 ignored bytecode files.
+- .gitignore already contains rules for .venv, instance, and Python cache files.
+- A tracked-file check for .venv/, instance/km-baaz.sqlite3, and instance/secret.key returned no matches.
+- No .env or similarly named private configuration file was found in the project root.
+- The runtime secret-key contents and database records were not inspected.
+- The test source contains sample test passwords; these are test fixtures, not the runtime secret key.
+
+Database:
+- Current local database: instance/km-baaz.sqlite3
+- Size at inspection: 110,592 bytes.
+- Runtime key file: instance/secret.key; its contents were not read.
+- Both files are ignored and are not tracked by Git.
+
+Application and tests:
+- Exact test command: `python -m unittest discover -s tests`
+- Result: 2 tests passed.
+- The existing Flask app responded to /health with HTTP 200.
+- The root route responded HTTP 302, as expected for redirecting to first-time setup or sign-in.
+- No test failures or errors were reported.
+
+FILES RECOMMENDED FOR GITHUB
+Recommended source checkpoint:
+- .gitignore
+- README.md
+- app.py
+- requirements.txt
+- km_baaz/
+- tests/
+
+Optional project-planning notes (include only if desired in the GitHub repository):
+- CHATGPT_PROJECT_BRIEF.txt
+- KM_BAAZ_STRUCTURE_FOR_CHATGPT.txt
+- KM_BAAZ_SAFE_CHECKPOINT_FOR_CHATGPT.txt (this file)
+
+Never stage or commit:
+- .venv/
+- instance/
+- instance/km-baaz.sqlite3
+- instance/secret.key
+- Python __pycache__ files
+- Any real passwords, tokens, private credentials, or customer data
+
+PROPOSED GIT COMMANDS - NOT EXECUTED
+The following commands are for owner review. They stage only explicit project source/documentation paths and do not stage the database, secret key, or virtual environment.
+
+```powershell
+git add -- .gitignore README.md app.py requirements.txt km_baaz tests
+
+# Optional planning notes; add only if intended for GitHub:
+git add -- CHATGPT_PROJECT_BRIEF.txt KM_BAAZ_STRUCTURE_FOR_CHATGPT.txt KM_BAAZ_SAFE_CHECKPOINT_FOR_CHATGPT.txt
+
+# Review staged paths and changes before committing:
+git diff --cached --check
+git diff --cached --name-only
+git diff --cached --stat
+git diff --cached --name-only -- .venv instance
+git diff --cached
+
+# Only after reviewing the staged changes:
+git commit -m "Save KM-BAAZ source checkpoint"
+git push -u origin main
+```
+
+The command `git diff --cached --name-only -- .venv instance` should print no paths. Do not use `git add .`, reset, clean, force push, or any command that stages runtime data. If a staged path is unexpected, stop and inspect before committing. A normal push must not be replaced with a force push.
+
+SEPARATE DATABASE BACKUP - NOT EXECUTED
+Create a separate, timestamped backup outside the repository. This uses SQLite's online backup API and opens the original database read-only. The exclusive file creation prevents overwriting an existing backup with the same name.
+
+```powershell
+$backupDirectory = Join-Path $env:USERPROFILE 'Documents\KM-BAAZ-backups'
+New-Item -ItemType Directory -Force -Path $backupDirectory | Out-Null
+$backupPath = Join-Path $backupDirectory ("km-baaz-{0}.sqlite3" -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
+if (Test-Path $backupPath) { throw "Backup already exists; choose a different filename." }
+
+$env:KM_BAAZ_BACKUP_PATH = $backupPath
+@'
+import os
+import sqlite3
+from pathlib import Path
+
+source_uri = Path(r"instance\km-baaz.sqlite3").resolve().as_uri() + "?mode=ro"
+source = sqlite3.connect(source_uri, uri=True)
+backup_path = Path(os.environ["KM_BAAZ_BACKUP_PATH"])
+backup_path.touch(exist_ok=False)
+destination = sqlite3.connect(str(backup_path))
+try:
+    source.backup(destination)
+    result = destination.execute("PRAGMA quick_check").fetchone()[0]
+    if result != "ok":
+        raise RuntimeError(f"Backup check failed: {result}")
+finally:
+    destination.close()
+    source.close()
+
+print(f"Verified backup: {backup_path}")
+'@ | python -
+Remove-Item Env:\KM_BAAZ_BACKUP_PATH
+```
+
+The database backup contains private pharmacy records. Store it securely, keep it outside the repository, and do not upload it to GitHub.
+
+REQUEST TO CHATGPT
+1. Review the checkpoint and proposed source-file list.
+2. Confirm that the explicit Git staging command excludes the database, secret key, virtual environment, and cache files.
+3. Review the backup procedure for safe, read-only handling of the original SQLite database.
+4. Do not execute Git commands or create the backup; show recommendations and wait for the owner's explicit approval.

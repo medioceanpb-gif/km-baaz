@@ -1,0 +1,57 @@
+I am continuing development of "KM-BAAZ", a retail pharmacy billing and inventory management system. Please help me plan the next development phase based on the current project status below. Do not treat this as an empty project or suggest replacing the existing working code.
+
+PROJECT AND ENVIRONMENT
+- Project: KM-BAAZ, for one retail pharmacy.
+- Currency/location: INR / India.
+- Multiple computers in the same pharmacy should use one central host and database over the shop's private network.
+- Backend: Flask; the installed version is Flask 3.1.3. The available Python is 3.15.2.
+- Dependencies are listed in requirements.txt.
+- On Windows, run `python -m pip install -r requirements.txt`, then `python app.py`.
+- On first launch, visit `http://127.0.0.1:5000/` and complete the initial administrator/store setup.
+- The app uses Flask's built-in development server and SQLite for local evaluation. It is not production-ready and must not be exposed to the internet or used with real customer data until production hosting, HTTPS, backup/restore, and operational security are addressed.
+
+IMPLEMENTED FIRST RELEASE
+- Modular Flask application in the `km_baaz/` package, rather than one large app.py.
+- First-run setup, hashed passwords, administrator/cashier roles, sign-in/sign-out, CSRF form protection, and account activation/deactivation.
+- GST categories with configurable rates, store-level inclusive/exclusive GST mode, intra-state/inter-state tax presentation, and configurable payment methods.
+- Medicine/item catalog with automatic item codes, generic name, manufacturer, GST category, units metadata, duplicate prevention, editing, and deactivation.
+- Batch-wise opening stock and reasoned stock-in/stock-out adjustments, with dates, MRP, purchase price, rack, and movement records.
+- Customer records and staff-visible purchase/savings totals.
+- Quick sale, discounts, batch/expiry/stock validation, server-side GST calculations, stored receipt snapshots, receipt history, and printable receipts.
+- Audit entries for key account, store, catalog, stock, and sale actions.
+- SQLite data is stored in the ignored `instance/` folder.
+- Focused automated workflow tests run with `python -m unittest discover -s tests`.
+
+IMPORTANT DECISIONS ALREADY MADE
+- GST slabs must be configurable by category; do not hardcode a single rate.
+- The owner chooses inclusive/exclusive tax treatment and intra-state/inter-state mode during first setup. The owner can change these settings later. Do not claim statutory GST compliance without local professional review.
+- Payment methods should be configurable by the administrator.
+- Staff have individual accounts. Customers do not currently have their own login or self-service portal.
+- Batch quantity and MRP are currently entered per base unit. Secondary-unit conversion is stored as item metadata but is not yet applied in billing.
+
+CURRENT PROJECT FILES
+- `app.py`: application entry point.
+- `km_baaz/`: Flask factory, database schema/access, auth, catalog/stock, customers, sales, settings, templates, and CSS.
+- `tests/test_workflows.py`: workflow tests.
+- `requirements.txt`: Python dependencies.
+- `README.md`: setup, current features, and limitations.
+- `CHATGPT_PROJECT_BRIEF.txt`: this project brief.
+- `.gitignore`: ignores virtual environments and local instance data.
+- `.venv/`: local virtual environment; do not upload it.
+
+NOT IMPLEMENTED YET
+- Supplier records, purchase bills/payments/outstanding balances, purchase returns, and supplier-linked stock receiving.
+- Excel import/export and downloadable import templates.
+- Barcode scanning, customer self-service, detailed reports, low/near-expiry alerts, and sales returns/void workflows.
+- Fully supported unit conversion in sale and inventory calculations.
+- Automated backups and restore workflow.
+- Production WSGI hosting, HTTPS, security hardening, and deployment configuration for multiple computers.
+- Legal/accountant verification of GST calculations, invoice format, pharmacy rules, privacy requirements, and record-retention rules.
+
+WHAT I NEED FROM YOU
+1. Review the current status above and recommend a phased next-step plan that preserves the working modules.
+2. Identify any missing details that must be answered before implementing purchases, tax invoices, returns, unit conversions, or deployment. Ask concise questions instead of assuming.
+3. Separate confirmed requirements, assumptions requiring approval, and features suitable for later.
+4. Include measurable acceptance criteria for the next phase.
+5. Do not claim legal/GST compliance. Point out what needs verification by a qualified professional in India.
+6. Do not write code yet; provide the plan and clarifying questions first.

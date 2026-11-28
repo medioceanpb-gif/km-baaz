@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Error · KM-BAAZ{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>Unable to open this page</h1>
+  <p>{{ message }}</p>
+  <a class="button secondary" href="{{ url_for('main.dashboard') if current_user else url_for('auth.login') }}">Go back</a>
+</section>
+{% endblock %}

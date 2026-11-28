@@ -1,12 +1,8 @@
-from flask import Flask
-
-app = Flask(__name__)
+from km_baaz import create_app
 
 
-@app.route("/")
-def home():
-    return "Welcome to km-baaz!"
+app = create_app()
 
 
 if __name__ == "__main__":
-    app.run()
+    app.run(host="0.0.0.0", port=5000, threaded=True, debug=False, use_reloader=False)

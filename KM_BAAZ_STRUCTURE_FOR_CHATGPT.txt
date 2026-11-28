@@ -1,0 +1,174 @@
+KM-BAAZ — CURRENT PROGRAM STRUCTURE
+Brief for ChatGPT / coding assistant
+
+PURPOSE
+Please use this brief to understand the current KM-BAAZ project structure and help plan its modular development. Do not assume the proposed refactor has already been implemented.
+
+PROJECT
+- Name: KM-BAAZ
+- Purpose: Retail pharmacy billing and inventory management
+- Backend: Python Flask
+- Database: SQLite
+- Currency/location: INR / India
+- Intended use: One pharmacy with multiple computers connecting to one central host on the shop's private network
+- Current app entry point: app.py
+- On Windows, install dependencies with `python -m pip install -r requirements.txt`, then run `python app.py`.
+- Local address: `http://127.0.0.1:5000/`
+- First launch redirects to setup to create the first administrator and select store GST settings.
+- The current app uses Flask's built-in development server. It is for local evaluation, not internet exposure or production use with real customer data.
+
+CURRENT FILE AND FOLDER STRUCTURE
+
+km-baaz/
+|-- app.py
+|-- README.md
+|-- requirements.txt
+|-- .gitignore
+|-- KM_BAAZ_STRUCTURE_FOR_CHATGPT.txt  (this brief)
+|-- instance/                           (ignored local runtime data)
+|   |-- km-baaz.sqlite3
+|   |-- secret.key
+|-- km_baaz/
+|   |-- __init__.py
+|   |-- auth.py
+|   |-- catalog.py
+|   |-- customers.py
+|   |-- db.py
+|   |-- main.py
+|   |-- sales.py
+|   |-- settings.py
+|   |-- utils.py
+|   |-- templates/
+|   |   |-- base.html
+|   |   |-- customers.html
+|   |   |-- dashboard.html
+|   |   |-- edit_item.html
+|   |   |-- error.html
+|   |   |-- gst_categories.html
+|   |   |-- items.html
+|   |   |-- login.html
+|   |   |-- receipt.html
+|   |   |-- sale_new.html
+|   |   |-- sales.html
+|   |   |-- settings.html
+|   |   |-- setup.html
+|   |   |-- stock.html
+|   |   |-- users.html
+|   |-- static/
+|       |-- style.css
+|-- tests/
+    |-- test_workflows.py
+|-- .venv/                              (local Python virtual environment; do not share)
+
+CURRENT MODULE BOUNDARIES
+The app is already outside one large app.py and uses Flask blueprints, but several dashboard options share larger modules:
+
+- Dashboard: `km_baaz/main.py` and `templates/dashboard.html`. Shows dashboard counts, today's sales, and recent receipts.
+- Customers: `km_baaz/customers.py` and `templates/customers.html`. Creates/list customers and displays purchase totals and discount savings.
+- Items: `km_baaz/catalog.py` and `templates/items.html`, `templates/edit_item.html`. Creates/edits/deactivates items and assigns a GST category.
+- GST Categories: also in `km_baaz/catalog.py` and `templates/gst_categories.html`. Manages configurable GST category rates.
+- Stock: also in `km_baaz/catalog.py` and `templates/stock.html`. Manages batch stock-in/stock-out and stock movement records.
+- Sales: `km_baaz/sales.py` and `templates/sales.html`. Lists completed receipts.
+- New Sale: also in `km_baaz/sales.py` and `templates/sale_new.html`. Validates expiry/quantity, calculates discounts and GST, creates receipt snapshots, and updates stock.
+- Staff: user management is in `km_baaz/auth.py` and `templates/users.html`. Login, logout, setup, role checks, and user administration are combined in auth.py.
+- Settings: `km_baaz/settings.py` and `templates/settings.html`. Manages store GST mode/supply type and payment methods.
+
+Every dashboard option currently has a routed backend and a screen; these are not just static menu links. The main structural gap is that Items, GST Categories, and Stock are combined in catalog.py; Sales and New Sale share sales.py; Staff administration shares auth.py. Templates are in one shared templates folder rather than module-owned template folders.
+
+SHARED INFRASTRUCTURE
+- `app.py` imports `create_app()` and starts Flask.
+- `km_baaz/__init__.py` creates the Flask app, configures the secret/session, registers blueprints, CSRF handling, error pages, and shared Jinja filters.
+- `km_baaz/db.py` contains the SQLite schema, connection helper, settings helper, and audit-log helper.
+- `km_baaz/auth.py` provides sign-in, user roles, login/role decorators, and staff account management.
+- `km_baaz/utils.py` provides decimal, money, and quantity parsing/formatting.
+- `templates/base.html` contains common navigation and layout.
+- `static/style.css` contains shared styles.
+
+DATABASE OVERVIEW
+The SQLite database currently includes these relational tables:
+- users
+- settings
+- gst_categories
+- payment_methods
+- items
+- customers
+- batches
+- stock_movements
+- sales
+- sale_items
+- audit_log
+
+The schema includes foreign keys and indexes for key relationships and searches. It supports multiple medicine batches per item, sale lines linked to items and batches, customer-linked sales, and recorded stock movements. Supplier, purchase, returns, and report-specific data structures do not exist yet.
+
+The schema is centralized in db.py and application modules issue SQL directly through the shared connection helper. There are no separate repository/service layers and no versioned database migration scripts yet. `CREATE TABLE IF NOT EXISTS` initializes missing tables but does not migrate existing table definitions; future schema changes need a safe migration strategy that preserves the local database.
+
+CURRENT FUNCTIONALITY
+- Initial store/admin setup and individual administrator/cashier accounts.
+- Hashed passwords, login/logout, role checks, CSRF form protection, and account activation/deactivation.
+- Configurable GST categories, inclusive/exclusive GST setting, intra-state/inter-state presentation, and configurable payment methods.
+- Medicine/item catalog, generated item codes, generic name/manufacturer fields, item activation/deactivation, and unit metadata.
+- Batch-wise opening stock and reasoned stock adjustments with MRP, purchase price, dates, rack, and movement records.
+- Customer records and purchase/savings totals.
+- Quick billing, discount, batch expiry/quantity checks, saved receipt snapshots, sales list, and printable receipt.
+- SQLite is stored in the ignored instance/ directory.
+- Two focused workflow tests are in tests/test_workflows.py. Run with `python -m unittest discover -s tests`.
+
+IMPORTANT LIMITATIONS
+- Purchase bills and supplier records/payments/outstanding balances are not implemented.
+- Purchase returns, sales returns, and receipt void workflows are not implemented.
+- Excel import/export and downloadable import templates are not implemented.
+- Barcode scanning, detailed reports, low-stock/near-expiry alerts, and customer self-service are not implemented.
+- Item secondary-unit conversion is stored as metadata but is not applied in stock or billing calculations.
+- Automated backup/restore and production deployment/security configuration are not implemented.
+- GST configuration and receipt output are not certified for statutory compliance. A qualified Indian accountant or relevant professional must verify rates, invoice fields, and applicable pharmacy/tax/privacy/record-retention requirements.
+- Do not expose the development server to the internet or use it for real customer data. Multi-computer production operation needs suitable hosting, HTTPS, access controls, tested backups, and a review of database concurrency.
+
+MODULARITY GOAL
+The owner requires a strict modular structure, with every dashboard option independently editable and testable, including:
+1. Dashboard
+2. Customers
+3. Items
+4. Sales
+5. New Sale
+6. GST Categories
+7. Stock
+8. Staff
+9. Settings
+
+Each feature module should own its routes, business logic, data access, templates, and focused tests where appropriate. Shared database setup, authentication/permissions, audit, navigation shell, and utilities should remain in shared core infrastructure. Modules should coordinate through explicit interfaces and shared relational data, not duplicated business logic.
+
+APPROVED TARGET STRUCTURE — NOT IMPLEMENTED YET
+The owner approved this architecture proposal after a read-only inspection. No code has been reorganized to match it yet.
+
+app.py                         # small entry point
+km_baaz/
+  __init__.py                  # app factory and module registration
+  core/                         # database, auth, permissions, audit, shared UI/utilities
+  modules/
+    dashboard/
+    customers/
+    items/
+    sales/
+    checkout/                   # New Sale / point-of-sale workflow
+    gst_categories/
+    inventory/                  # Stock and stock movements
+    staff/                      # user administration; auth stays shared in core
+    settings/
+    suppliers/                  # future
+    purchases/                  # future
+    returns/                    # future
+    reports/                    # future
+  templates/                    # shared shell/navigation only
+  static/                       # shared assets
+migrations/                     # versioned safe database changes
+tests/                          # module and integration tests
+
+The approved boundary separates Sales from Checkout/New Sale, GST Categories from Inventory/Stock, and Staff administration from shared authentication. These modules may use shared core services for common behavior such as stock movements and sale transactions.
+
+REQUEST TO CHATGPT
+1. Use this brief as the source of truth for the current project structure and implemented features.
+2. Clearly distinguish the current architecture from the approved target; do not claim the target folders already exist.
+3. Recommend a safe, incremental order for reorganizing modules while preserving current behavior and the existing SQLite data.
+4. Identify any decisions needed before implementation, especially database migrations, service/repository boundaries, and shared transaction logic.
+5. Do not propose replacing the application wholesale or putting all functionality back into app.py.
+6. Do not write or reorganize code yet. First give a concise implementation plan and list any blocking questions for the owner.

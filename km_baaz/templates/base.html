@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}KM-BAAZ{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('main.dashboard') if current_user else url_for('auth.login') }}">KM-BAAZ</a>
+    {% if current_user %}
+      <nav>
+        <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('customers.customers') }}">Customers</a>
+        <a href="{{ url_for('catalog.items') }}">Items</a>
+        <a href="{{ url_for('sales.sales_list') }}">Sales</a>
+        <a class="nav-sale" href="{{ url_for('sales.new_sale') }}">New sale</a>
+        {% if current_user.role == 'admin' %}
+          <a href="{{ url_for('catalog.gst_categories') }}">GST categories</a>
+          <a href="{{ url_for('catalog.stock') }}">Stock</a>
+          <a href="{{ url_for('auth.users') }}">Staff</a>
+          <a href="{{ url_for('settings.settings') }}">Settings</a>
+        {% endif %}
+      </nav>
+      <div class="user-menu">
+        <span>{{ current_user.username }} · {{ current_user.role }}</span>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="link-button" type="submit">Sign out</button>
+        </form>
+      </div>
+    {% endif %}
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <section class="flashes" aria-live="polite">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">KM-BAAZ · Pharmacy billing and inventory</footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

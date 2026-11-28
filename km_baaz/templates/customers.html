@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Customers · KM-BAAZ{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Customer records</p><h1>Customers</h1><p class="muted">Customer purchase totals and discount savings are calculated from completed receipts.</p></div>
+</div>
+<section class="panel">
+  <h2>Add a customer</h2>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Name<input name="name" maxlength="120" required></label>
+    <label>Mobile number (optional)<input name="mobile" maxlength="20" inputmode="tel"></label>
+    <label class="full">Address (optional)<textarea name="address" maxlength="300"></textarea></label>
+    <div class="full"><button type="submit">Save customer</button></div>
+  </form>
+</section>
+<section class="panel">
+  <h2>Customer list</h2>
+  {% if customers %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Mobile</th><th>Purchases</th><th>Total spent</th><th>Discount savings</th><th>Status</th></tr></thead>
+      <tbody>{% for customer in customers %}
+        <tr><td>{{ customer.name }}</td><td>{{ customer.mobile or "—" }}</td><td>{{ customer.sale_count }}</td><td>{{ customer.total_paise|money }}</td><td>{{ customer.savings_paise|money }}</td><td><span class="badge {{ 'inactive' if not customer.active else '' }}">{{ "Active" if customer.active else "Inactive" }}</span></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state">No customers have been added yet.</div>
+  {% endif %}
+</section>
+{% endblock %}

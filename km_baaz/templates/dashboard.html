@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ store_name }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Overview</p>
+    <h1>{{ store_name }}</h1>
+    <p class="muted">Welcome, {{ current_user.username }}. Your daily pharmacy workspace is ready.</p>
+  </div>
+  <a class="button" href="{{ url_for('sales.new_sale') }}">Start a sale</a>
+</div>
+<section class="stats-grid">
+  <article class="stat-card"><span>Active items</span><strong>{{ stats.items }}</strong><a href="{{ url_for('catalog.items') }}">Manage items</a></article>
+  <article class="stat-card"><span>Customers</span><strong>{{ stats.customers }}</strong><a href="{{ url_for('customers.customers') }}">View customers</a></article>
+  <article class="stat-card"><span>Low-stock batches</span><strong>{{ stats.low_stock }}</strong>{% if current_user.role == 'admin' %}<a href="{{ url_for('catalog.stock') }}">Review stock</a>{% endif %}</article>
+  <article class="stat-card"><span>Sales today</span><strong>{{ stats.today_sales|money }}</strong><a href="{{ url_for('sales.sales_list') }}">View receipts</a></article>
+</section>
+<section class="panel">
+  <div class="section-heading"><div><h2>Recent sales</h2><p class="muted">Latest completed receipts</p></div><a href="{{ url_for('sales.sales_list') }}">All sales</a></div>
+  {% if recent_sales %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Receipt</th><th>Customer</th><th>Date</th><th class="right">Total</th><th></th></tr></thead>
+      <tbody>{% for sale in recent_sales %}
+        <tr><td>{{ sale.receipt_no }}</td><td>{{ sale.customer_name or "Walk-in" }}</td><td>{{ sale.created_at }}</td><td class="right">{{ sale.total_paise|money }}</td><td><a href="{{ url_for('sales.receipt', sale_id=sale.id) }}">Open</a></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state">No sales recorded yet. Add a GST category, create items, and enter opening stock to begin billing.</div>
+  {% endif %}
+</section>
+{% endblock %}

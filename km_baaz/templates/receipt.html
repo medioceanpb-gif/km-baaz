@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ sale.receipt_no }} · KM-BAAZ{% endblock %}
+{% block content %}
+<div class="page-heading no-print">
+  <div><p class="eyebrow">Completed transaction</p><h1>Receipt {{ sale.receipt_no }}</h1></div>
+  <button type="button" onclick="window.print()">Print receipt</button>
+</div>
+<section class="panel receipt">
+  <div class="receipt-head">
+    <div><p class="eyebrow">Pharmacy</p><h1>{{ store.name }}</h1>{% if store.gstin %}<p>GSTIN: {{ store.gstin }}</p>{% endif %}</div>
+    <div class="right"><strong>Receipt</strong><p>{{ sale.receipt_no }}</p><p>{{ sale.created_at }}</p></div>
+  </div>
+  <div class="section-heading">
+    <div><strong>Customer</strong><br>{{ sale.customer_name or "Walk-in customer" }}{% if sale.customer_mobile %}<br>{{ sale.customer_mobile }}{% endif %}</div>
+    <div class="right"><strong>Staff</strong><br>{{ sale.username }}<br><span class="muted">{{ sale.payment_method }}</span></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Item / code</th><th>Batch</th><th class="right">Qty</th><th class="right">MRP</th><th class="right">Unit price after discount</th><th class="right">Discount</th><th class="right">GST rate</th><th class="right">Line total</th></tr></thead>
+      <tbody>{% for line in lines %}
+        <tr>
+          <td>{{ line.item_name }}<br><span class="muted small">{{ line.item_code }}</span></td>
+          <td>{{ line.batch_no }}</td><td class="right">{{ line.quantity|quantity }}</td>
+          <td class="right">{{ line.mrp_paise|money }}</td><td class="right">{{ line.selling_paise|money }}</td><td class="right">{{ line.discount_paise|money }}</td>
+          <td class="right">{{ line.gst_rate }}%</td><td class="right">{{ line.total_paise|money }}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  <div class="receipt-total">
+    <div><span>Subtotal</span><strong>{{ sale.subtotal_paise|money }}</strong></div>
+    <div><span>Discount / customer savings</span><strong>{{ sale.discount_paise|money }}</strong></div>
+    <div><span>Taxable amount</span><strong>{{ sale.taxable_paise|money }}</strong></div>
+    {% if sale.gst_supply_type == 'intra_state' %}
+      <div><span>CGST</span><strong>{{ sale.cgst_paise|money }}</strong></div>
+      <div><span>SGST</span><strong>{{ sale.sgst_paise|money }}</strong></div>
+    {% else %}
+      <div><span>IGST</span><strong>{{ sale.igst_paise|money }}</strong></div>
+    {% endif %}
+    <div class="grand-total"><span>Total</span><strong>{{ sale.total_paise|money }}</strong></div>
+  </div>
+  <p class="small muted">Tax presentation is based on the store settings at the time of sale. Confirm statutory invoice requirements with your accountant.</p>
+</section>
+{% endblock %}

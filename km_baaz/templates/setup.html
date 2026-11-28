@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Initial setup · KM-BAAZ{% endblock %}
+{% block content %}
+<section class="auth-card">
+  <p class="eyebrow">First-time setup</p>
+  <h1>Set up your pharmacy</h1>
+  <p class="muted">Create the first administrator and choose the GST treatment for this store. These settings can be changed later.</p>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="full">Pharmacy / store name
+      <input name="store_name" maxlength="120" required autocomplete="organization">
+    </label>
+    <label>Administrator username
+      <input name="username" minlength="3" maxlength="40" required autocomplete="username">
+    </label>
+    <label>Password (at least 10 characters)
+      <input type="password" name="password" minlength="10" required autocomplete="new-password">
+    </label>
+    <label class="full">Confirm password
+      <input type="password" name="confirmation" minlength="10" required autocomplete="new-password">
+    </label>
+    <label>Item prices
+      <select name="gst_mode" required>
+        <option value="">Choose one</option>
+        <option value="inclusive">Prices include GST</option>
+        <option value="exclusive">Add GST on top of price</option>
+      </select>
+    </label>
+    <label>GST supply type
+      <select name="gst_supply_type" required>
+        <option value="">Choose one</option>
+        <option value="intra_state">Intra-state (CGST + SGST)</option>
+        <option value="inter_state">Inter-state (IGST)</option>
+      </select>
+    </label>
+    <div class="full"><button type="submit">Create administrator</button></div>
+  </form>
+  <p class="small muted">GST settings are configurable. Verify the correct tax treatment with your accountant before using receipts for statutory reporting.</p>
+</section>
+{% endblock %}

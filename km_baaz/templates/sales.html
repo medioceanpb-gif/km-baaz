@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Sales and receipts · KM-BAAZ{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Transactions</p><h1>Sales and receipts</h1><p class="muted">Completed sales are retained as a permanent transaction history.</p></div>
+  <a class="button" href="{{ url_for('sales.new_sale') }}">New sale</a>
+</div>
+<section class="panel">
+  {% if sales %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Receipt</th><th>Date</th><th>Customer</th><th>Staff</th><th>Status</th><th class="right">Total</th><th></th></tr></thead>
+      <tbody>{% for sale in sales %}
+        <tr><td>{{ sale.receipt_no }}</td><td>{{ sale.created_at }}</td><td>{{ sale.customer_name or "Walk-in" }}</td><td>{{ sale.username }}</td><td>{{ sale.status }}</td><td class="right">{{ sale.total_paise|money }}</td><td><a href="{{ url_for('sales.receipt', sale_id=sale.id) }}">View</a></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state">No sales recorded yet.</div>
+  {% endif %}
+</section>
+{% endblock %}

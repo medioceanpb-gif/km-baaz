@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Stock · KM-BAAZ{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Inventory</p><h1>Batch-wise stock</h1><p class="muted">Every stock entry or adjustment is recorded with its user and reason.</p></div>
+</div>
+<section class="panel">
+  <h2>Record opening stock or adjustment</h2>
+  {% if items %}
+    <form method="post" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Item<select name="item_id" required><option value="">Select item</option>{% for item in items %}<option value="{{ item.id }}">{{ item.code }} · {{ item.name }}</option>{% endfor %}</select></label>
+      <label>Movement<select name="movement_type"><option value="opening">Opening stock / stock-in</option><option value="adjustment_in">Authorized adjustment in</option></select></label>
+      <label>Batch number<input name="batch_no" maxlength="80" required></label>
+      <label>Quantity<input name="quantity" type="number" min="0.001" step="0.001" required></label>
+      <label>MRP (Rs.)<input name="mrp" type="number" min="0" step="0.01" required></label>
+      <label>Purchase price (Rs.)<input name="purchase_price" type="number" min="0" step="0.01" required></label>
+      <label>Manufacture date (optional)<input name="manufacture_date" type="date"></label>
+      <label>Expiry date (optional)<input name="expiry_date" type="date"></label>
+      <label>Rack number (optional)<input name="rack_number" maxlength="80"></label>
+      <label>Reason / reference<input name="note" maxlength="250" placeholder="Required for adjustments"></label>
+      <div class="full"><button type="submit">Record stock movement</button></div>
+    </form>
+  {% else %}
+    <p class="muted">Add an active item before recording stock.</p>
+  {% endif %}
+</section>
+<section class="panel">
+  <h2>Current batches</h2>
+  {% if batches %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Item</th><th>Batch</th><th>Expiry</th><th>Rack</th><th>Qty</th><th>MRP</th><th>Adjust out</th></tr></thead>
+      <tbody>{% for batch in batches %}
+        <tr>
+          <td>{{ batch.code }} · {{ batch.name }}</td><td>{{ batch.batch_no }}</td><td>{{ batch.expiry_date or "—" }}</td><td>{{ batch.rack_number or "—" }}</td><td>{{ batch.quantity|quantity }}</td><td>{{ batch.mrp_paise|money }}</td>
+          <td><form method="post" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="movement_type" value="adjustment_out">
+            <input type="hidden" name="batch_id" value="{{ batch.id }}">
+            <input name="quantity" type="number" min="0.001" max="{{ batch.quantity }}" step="0.001" placeholder="Qty" aria-label="Quantity to adjust out" required>
+            <input name="note" maxlength="250" placeholder="Reason" aria-label="Adjustment reason" required>
+            <button type="submit" class="small-button danger">Record</button>
+          </form></td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state">No batches are recorded yet.</div>
+  {% endif %}
+</section>
+{% endblock %}

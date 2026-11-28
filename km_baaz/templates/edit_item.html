@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Edit item · KM-BAAZ{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <p class="eyebrow">Item {{ item.code }}</p>
+  <h1>Edit item</h1>
+  <p class="muted">Items used on receipts are retained; deactivate an item instead of deleting it.</p>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="full">Item name<input name="name" value="{{ item.name }}" maxlength="160" required></label>
+    <label>Generic name<input name="generic_name" value="{{ item.generic_name }}" maxlength="160"></label>
+    <label>Manufacturer<input name="manufacturer" value="{{ item.manufacturer }}" maxlength="160"></label>
+    <label>GST category<select name="gst_category_id" required>{% for category in categories %}<option value="{{ category.id }}" {{ 'selected' if category.id == item.gst_category_id else '' }}>{{ category.name }} · {{ category.rate }}%</option>{% endfor %}</select></label>
+    <label>Base unit<input name="base_unit" value="{{ item.base_unit }}" maxlength="30" required></label>
+    <label>Secondary unit<input name="secondary_unit" value="{{ item.secondary_unit }}" maxlength="30"></label>
+    <label>Units per secondary unit<input name="conversion_factor" type="number" min="0.001" step="0.001" value="{{ item.conversion_factor }}" required></label>
+    <label>Status<select name="active"><option value="1" {{ 'selected' if item.active else '' }}>Active</option><option value="0" {{ 'selected' if not item.active else '' }}>Inactive</option></select></label>
+    <div class="full form-actions"><button type="submit">Save changes</button><a class="button secondary" href="{{ url_for('catalog.items') }}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

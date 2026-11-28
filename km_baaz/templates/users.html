@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Staff accounts · KM-BAAZ{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Access control</p><h1>Staff accounts</h1><p class="muted">Administrators manage setup; cashiers can record sales and customers.</p></div>
+</div>
+<section class="panel">
+  <h2>Create a staff account</h2>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Username<input name="username" minlength="3" maxlength="40" required autocomplete="off"></label>
+    <label>Password (at least 10 characters)<input type="password" name="password" minlength="10" required autocomplete="new-password"></label>
+    <label>Role<select name="role"><option value="cashier">Cashier</option><option value="admin">Administrator</option></select></label>
+    <div class="full"><button type="submit">Create account</button></div>
+  </form>
+</section>
+<section class="panel">
+  <h2>Current staff</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Username</th><th>Role</th><th>Created</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for user in users %}
+      <tr>
+        <td>{{ user.username }}</td><td>{{ user.role }}</td><td>{{ user.created_at }}</td>
+        <td><span class="badge {{ 'inactive' if not user.active else '' }}">{{ "Active" if user.active else "Inactive" }}</span></td>
+        <td>{% if user.id != current_user.id %}
+          <form method="post" action="{{ url_for('auth.toggle_user', user_id=user.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="small-button secondary">{{ "Deactivate" if user.active else "Activate" }}</button>
+          </form>
+        {% endif %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

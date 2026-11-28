@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}New sale · KM-BAAZ{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Point of sale</p><h1>New sale</h1><p class="muted">Select an unexpired batch. Stock and GST are validated and calculated again on the server when saved.</p></div>
+</div>
+{% if batches and payment_methods %}
+<form method="post" id="sale-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <section class="panel">
+    <h2>Sale details</h2>
+    <div class="form-grid">
+      <label>Customer (optional)
+        <select name="customer_id"><option value="">Walk-in customer</option>{% for customer in customers %}<option value="{{ customer.id }}">{{ customer.name }}{% if customer.mobile %} · {{ customer.mobile }}{% endif %}</option>{% endfor %}</select>
+      </label>
+      <label>Payment method<select name="payment_method_id" required>{% for method in payment_methods %}<option value="{{ method.id }}">{{ method.name }}</option>{% endfor %}</select></label>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="section-heading"><div><h2>Items</h2><p class="muted">Search by item code or name in the batch list. The GST mode is {{ "inclusive" if gst_mode == "inclusive" else "exclusive" }}.</p></div><button type="button" class="secondary" id="add-line">Add another item</button></div>
+    <div class="sale-lines" id="sale-lines">
+      <div class="sale-line">
+        <label class="batch-field">Item and batch
+          <select name="batch_id" class="batch-select" required>
+            <option value="">Choose item and batch</option>
+            {% for batch in batches %}
+              <option value="{{ batch.id }}" data-mrp="{{ '%.2f'|format(batch.mrp_paise / 100) }}" data-rate="{{ batch.gst_rate }}" data-stock="{{ batch.quantity }}" data-expiry="{{ batch.expiry_date or '' }}">
+                {{ batch.item_code }} · {{ batch.item_name }} · {{ batch.batch_no }} · Qty {{ batch.quantity|quantity }} · MRP {{ batch.mrp_paise|money }}{% if batch.expiry_date %} · Exp {{ batch.expiry_date }}{% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Quantity<input name="quantity" type="number" min="0.001" step="0.001" value="1" required></label>
+        <label>Discount %<input name="discount_percent" type="number" min="0" max="100" step="0.01" value="0" required></label>
+        <label>Line total<input class="line-preview" value="-" readonly></label>
+        <button type="button" class="danger remove-line" aria-label="Remove item line">X</button>
+      </div>
+    </div>
+    <div class="sale-total">Estimated total: <span id="sale-total">Rs. 0.00</span></div>
+    <p class="small muted">Preview is an estimate; the server validates available quantity, applies the configured GST category rate, and saves the authoritative receipt.</p>
+    <button type="submit">Complete sale and create receipt</button>
+  </section>
+</form>
+{% elif not batches %}
+<section class="panel"><div class="empty-state">There is no sellable stock. Ask an administrator to add an item, configure its GST category, and record its batch stock.</div></section>
+{% else %}
+<section class="panel"><div class="empty-state">No payment methods are active. Ask an administrator to enable a payment method in Settings.</div></section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if batches and payment_methods %}
+<script>
+(() => {
+  const lines = document.getElementById("sale-lines");
+  const mode = {{ gst_mode|tojson }};
+
+  function updateTotals() {
+    let total = 0;
+    for (const row of lines.querySelectorAll(".sale-line")) {
+      const option = row.querySelector(".batch-select").selectedOptions[0];
+      const quantity = Number(row.querySelector('[name="quantity"]').value || 0);
+      const discount = Number(row.querySelector('[name="discount_percent"]').value || 0);
+      let lineTotal = 0;
+      if (option && option.value && quantity > 0) {
+        const mrp = Number(option.dataset.mrp);
+        const rate = Number(option.dataset.rate);
+        const discounted = mrp * quantity * (1 - discount / 100);
+        lineTotal = mode === "inclusive" ? discounted : discounted * (1 + rate / 100);
+      }
+      row.querySelector(".line-preview").value = lineTotal ? `Rs. ${lineTotal.toFixed(2)}` : "-";
+      total += lineTotal;
+    }
+    document.getElementById("sale-total").textContent = `Rs. ${total.toFixed(2)}`;
+  }
+
+  function bindRow(row) {
+    row.querySelectorAll("select, input").forEach((input) => input.addEventListener("input", updateTotals));
+    row.querySelector(".remove-line").addEventListener("click", () => {
+      if (lines.querySelectorAll(".sale-line").length > 1) {
+        row.remove();
+        updateTotals();
+      }
+    });
+  }
+
+  document.querySelectorAll(".sale-line").forEach(bindRow);
+  document.getElementById("add-line").addEventListener("click", () => {
+    const row = lines.querySelector(".sale-line").cloneNode(true);
+    row.querySelector(".batch-select").value = "";
+    row.querySelector('[name="quantity"]').value = "1";
+    row.querySelector('[name="discount_percent"]').value = "0";
+    row.querySelector(".line-preview").value = "-";
+    lines.appendChild(row);
+    bindRow(row);
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

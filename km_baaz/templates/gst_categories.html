@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}GST categories · KM-BAAZ{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Tax setup</p><h1>GST categories</h1><p class="muted">Set the GST rates used by items. Verify applicable rates with your accountant.</p></div>
+</div>
+<section class="panel">
+  <h2>Add GST category</h2>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Category name<input name="name" maxlength="80" placeholder="For example, applicable slab" required></label>
+    <label>GST rate (%)<input type="number" name="rate" min="0" max="100" step="0.01" required></label>
+    <div class="full"><button type="submit">Add category</button></div>
+  </form>
+</section>
+<section class="panel">
+  <h2>Configured categories</h2>
+  {% if categories %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Rate</th><th>Status</th><th>Update</th></tr></thead>
+      <tbody>{% for category in categories %}
+        <tr>
+          <form id="category-edit-{{ category.id }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="category_id" value="{{ category.id }}">
+          </form>
+          <td><input form="category-edit-{{ category.id }}" name="name" value="{{ category.name }}" maxlength="80" required aria-label="Category name"></td>
+          <td><input form="category-edit-{{ category.id }}" type="number" name="rate" value="{{ category.rate }}" min="0" max="100" step="0.01" required aria-label="GST rate"></td>
+          <td><span class="badge {{ 'inactive' if not category.active else '' }}">{{ "Active" if category.active else "Inactive" }}</span></td>
+          <td>
+              <button class="small-button" type="submit" form="category-edit-{{ category.id }}">Save</button>
+            <form method="post" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="toggle">
+              <input type="hidden" name="category_id" value="{{ category.id }}">
+              <button class="small-button secondary" type="submit">{{ "Deactivate" if category.active else "Activate" }}</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state">No GST categories yet. Add the rates your pharmacy uses before creating items.</div>
+  {% endif %}
+</section>
+{% endblock %}
